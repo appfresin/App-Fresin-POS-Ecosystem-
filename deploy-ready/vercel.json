@@ -4,7 +4,7 @@
   "redirects": [
     {
       "source": "/self-order/",
-      "destination": "/order/",
+      "destination": "https://www.fresin.id/order/",
       "permanent": false
     },
     {

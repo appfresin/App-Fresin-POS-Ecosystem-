@@ -29,7 +29,7 @@ test('order entry uses the existing assets and legacy page redirects do not catc
   assert.match(entry, /<base href="\/self-order\/"/);
   assert.match(entry, /KASIRIN_APP_MODE = "self-order"/);
   const config = JSON.parse(fs.readFileSync('deploy-ready/vercel.json', 'utf8'));
-  assert.ok(config.redirects.some(rule => rule.source === '/self-order/' && rule.destination === '/order/'));
+  assert.ok(config.redirects.some(rule => rule.source === '/self-order/' && rule.destination === 'https://www.fresin.id/order/'));
   assert.ok(!config.redirects.some(rule => rule.source === '/self-order/:path*'));
   assert.ok(config.redirects.some(rule => rule.source.startsWith('/order/:table') && rule.destination === '/order/?table=:table'));
 });
