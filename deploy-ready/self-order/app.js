@@ -25,7 +25,6 @@ const OPERATIONAL_CLEANUP_MIN_INTERVAL_HOURS = 20;
 const STALE_REMOTE_ORDER_GRACE_MS = 15 * 60 * 1000;
 const POS_PRODUCT_IMAGE_SIZE = 960;
 const EGRESS_SAVER_POLL_INTERVAL_MS = 15000;
-const EGRESS_SAVER_REALTIME_HEALTHY_MS = 2 * 60000;
 const EGRESS_SAVER_ORDER_HEALTHY_FALLBACK_MS = 2 * 60000;
 const EGRESS_SAVER_ORDER_UNHEALTHY_FALLBACK_MS = 25000;
 const EGRESS_SAVER_MASTER_FALLBACK_MS = 30 * 60000;
@@ -249,7 +248,6 @@ const realtimePendingOrderItemIds = new Set();
 let deletedOrderSweepLoadedAt = 0;
 let pendingNativePushOrderRefresh = null;
 let pendingLiveOrderRefreshAfterLocalDbReady = null;
-let supabaseRealtimeLastHealthyAt = 0;
 const supabaseRealtimeReasonHealth = {};
 let realtimeFallbackLastOrderAt = 0;
 let realtimeFallbackLastMasterAt = 0;
@@ -1893,7 +1891,6 @@ function setupSupabaseRealtime() {
     let channel = supabaseClient.channel(`omnipos-${reason}-realtime`);
     tables.forEach(table => {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, payload => {
-        markSupabaseRealtimeHealthy(reason);
         if (reason === "orders") queueRealtimeOrderDelta(table, payload);
         if (reason === "orders" && table === "orders" && payload?.eventType === "DELETE") {
           removeDeletedSupabaseOrderFromLocalState(payload.old);
@@ -1903,45 +1900,26 @@ function setupSupabaseRealtime() {
     });
     return channel.subscribe(status => {
       if (status === "SUBSCRIBED") markSupabaseRealtimeHealthy(reason);
-      if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) markSupabaseRealtimeUnhealthy(reason, status);
+      if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) markSupabaseRealtimeUnhealthy(reason);
     });
   });
 }
 
-function markSupabaseRealtimeHealthy(reason = "") {
-  supabaseRealtimeLastHealthyAt = Date.now();
-  if (reason) {
-    supabaseRealtimeReasonHealth[reason] = {
-      status: "healthy",
-      lastHealthyAt: supabaseRealtimeLastHealthyAt,
-      lastUnhealthyAt: supabaseRealtimeReasonHealth[reason]?.lastUnhealthyAt || 0,
-      lastStatus: "SUBSCRIBED"
-    };
-  }
+function markSupabaseRealtimeHealthy(reason) {
+  supabaseRealtimeReasonHealth[reason] = true;
 }
 
-function supabaseRealtimeRecentlyHealthy(now = Date.now()) {
-  return supabaseRealtimeLastHealthyAt > 0 && now - supabaseRealtimeLastHealthyAt < EGRESS_SAVER_REALTIME_HEALTHY_MS;
-}
-
-function markSupabaseRealtimeUnhealthy(reason = "", status = "UNKNOWN") {
-  if (!reason) return;
-  supabaseRealtimeReasonHealth[reason] = {
-    status: "unhealthy",
-    lastHealthyAt: supabaseRealtimeReasonHealth[reason]?.lastHealthyAt || 0,
-    lastUnhealthyAt: Date.now(),
-    lastStatus: status
-  };
+function markSupabaseRealtimeUnhealthy(reason) {
+  supabaseRealtimeReasonHealth[reason] = false;
   if (reason === "orders") {
     requestLiveOrderRefresh({ reason: "realtime-unhealthy", force: true, silent: true });
   }
 }
 
-function supabaseRealtimeReasonHealthy(reason = "", now = Date.now()) {
-  const health = supabaseRealtimeReasonHealth[reason];
-  if (!health) return supabaseRealtimeRecentlyHealthy(now);
-  if (health.status === "unhealthy") return false;
-  return Number(health.lastHealthyAt || 0) > 0 && now - Number(health.lastHealthyAt || 0) < EGRESS_SAVER_REALTIME_HEALTHY_MS;
+function supabaseRealtimeReasonHealthy(reason) {
+  // A subscribed channel can be idle while its socket is still connected.
+  return supabaseRealtimeReasonHealth[reason] === true &&
+    supabaseClient?.realtime?.isConnected?.() === true;
 }
 
 function requestLiveOrderRefresh(options = {}) {
@@ -2058,7 +2036,7 @@ async function pollRealtimeFallback() {
   if (!supabaseReadable() || !localDbReady || navigator.onLine === false) return;
   const now = Date.now();
   const masterViews = new Set(["dashboard", "pos", "kitchen", "orders", "products", "stock", "stock-opname", "selforder", "settings"]);
-  const orderRealtimeHealthy = supabaseRealtimeReasonHealthy("orders", now);
+  const orderRealtimeHealthy = supabaseRealtimeReasonHealthy("orders");
   const orderFallbackMs = orderRealtimeHealthy
     ? EGRESS_SAVER_ORDER_HEALTHY_FALLBACK_MS
     : EGRESS_SAVER_ORDER_UNHEALTHY_FALLBACK_MS;
