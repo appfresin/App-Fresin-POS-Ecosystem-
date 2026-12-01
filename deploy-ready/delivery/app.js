@@ -26,6 +26,8 @@ const OPERATIONAL_CLEANUP_MIN_INTERVAL_HOURS = 20;
 const STALE_REMOTE_ORDER_GRACE_MS = 15 * 60 * 1000;
 const POS_PRODUCT_IMAGE_SIZE = 960;
 const EGRESS_SAVER_POLL_INTERVAL_MS = 15000;
+const EGRESS_SAVER_DELETED_ORDER_SWEEP_MS = 10 * 60000;
+const EGRESS_SAVER_DELETED_ORDER_RETRY_MS = 60000;
 const EGRESS_SAVER_ORDER_HEALTHY_FALLBACK_MS = 2 * 60000;
 const EGRESS_SAVER_ORDER_UNHEALTHY_FALLBACK_MS = 25000;
 const EGRESS_SAVER_MASTER_FALLBACK_MS = 30 * 60000;
@@ -253,7 +255,7 @@ let realtimeOrdersLoadedAt = 0;
 let realtimeOrdersLastSyncedAt = "";
 const realtimePendingOrderIds = new Set();
 const realtimePendingOrderItemIds = new Set();
-let deletedOrderSweepLoadedAt = 0;
+let deletedOrderSweepNextAt = 0;
 let deletedOrderSweepCursor = 0;
 let deletedOrderSweepInFlight = false;
 let pendingNativePushOrderRefresh = null;
@@ -470,6 +472,7 @@ window.addEventListener("resize", () => {
 });
 
 window.addEventListener("online", () => {
+  deletedOrderSweepNextAt = 0;
   processSyncQueue("online");
   syncPendingStockMovements("online");
   loadStoreSettingsFromSupabase({ reason: "online", force: true });
@@ -1917,6 +1920,7 @@ function setupSupabaseRealtime() {
 }
 
 function markSupabaseRealtimeHealthy(reason) {
+  if (reason === "orders" && supabaseRealtimeReasonHealth.orders === false) deletedOrderSweepNextAt = 0;
   supabaseRealtimeReasonHealth[reason] = true;
 }
 
@@ -2061,6 +2065,7 @@ async function pollRealtimeFallback() {
     await loadStoreSettingsFromSupabase({ reason: "poll", silent: true });
     await loadMasterDataFromSupabase({ reason: "poll", silent: true });
   }
+  await pruneDeletedSyncedOrdersFromSupabase();
 }
 
 function orderNotificationItemRevision(order) {
@@ -5828,7 +5833,6 @@ async function loadRecentOrdersFromSupabase(options = {}) {
       complete: (orderRows || []).length < EGRESS_SAVER_ORDER_LIMIT,
       since
     });
-    await pruneDeletedSyncedOrdersFromSupabase({ reason: options.reason || "orders" });
     notifyIncomingOrders(state.orders, previousNotificationKeys, options.reason || "");
     realtimeOrdersLoadedAt = Date.now();
     if (!targetOrderIds.length) realtimeOrdersLastSyncedAt = new Date().toISOString();
@@ -6189,10 +6193,11 @@ function mergeSupabaseLiveOrders(serverOrders = [], options = {}) {
   saveState();
 }
 
-async function pruneDeletedSyncedOrdersFromSupabase(options = {}) {
+async function pruneDeletedSyncedOrdersFromSupabase() {
   if (deletedOrderSweepInFlight || !supabaseReadable() || !localDbReady) return false;
   const now = Date.now();
-  if (!options.force && now - deletedOrderSweepLoadedAt < 90000) return false;
+  if (now < deletedOrderSweepNextAt || realtimeOrdersLoading) return false;
+  deletedOrderSweepNextAt = now + EGRESS_SAVER_DELETED_ORDER_SWEEP_MS;
   const candidates = (state.orders || [])
     .filter(order => syncedOrderCanBePruned(order))
     .map(order => {
@@ -6201,7 +6206,6 @@ async function pruneDeletedSyncedOrdersFromSupabase(options = {}) {
     })
     .filter(candidate => candidate.key);
   if (!candidates.length) {
-    deletedOrderSweepLoadedAt = now;
     deletedOrderSweepCursor = 0;
     return false;
   }
@@ -6226,7 +6230,8 @@ async function pruneDeletedSyncedOrdersFromSupabase(options = {}) {
       for (const row of data) existingNumbers.add(String(row.order_number));
     }
   } catch (error) {
-    console.warn("Deleted order sweep failed", options.reason || "", error);
+    deletedOrderSweepNextAt = Math.min(deletedOrderSweepNextAt, Date.now() + EGRESS_SAVER_DELETED_ORDER_RETRY_MS);
+    console.warn("Deleted order sweep failed", error);
     return false;
   } finally {
     deletedOrderSweepInFlight = false;
@@ -6248,7 +6253,6 @@ async function pruneDeletedSyncedOrdersFromSupabase(options = {}) {
   });
   const next = start + batch.length;
   deletedOrderSweepCursor = next < candidates.length ? next - removed : 0;
-  deletedOrderSweepLoadedAt = now;
   if (state.orders.length === before) return false;
   normalizeState();
   saveState();

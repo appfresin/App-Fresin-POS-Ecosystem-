@@ -31,12 +31,13 @@ for (const file of [
     localDbReady: true,
     navigator: { onLine: true },
     view: "cash",
+    pruneDeletedSyncedOrdersFromSupabase() {},
     supabaseReadable: () => true,
     requestLiveOrderRefresh: options => refreshes.push(options)
   });
   vm.runInContext([
     ...source.matchAll(/^const EGRESS_SAVER_.*$/gm),
-    ...source.matchAll(/^(?:let|const) (?:supabaseRealtime|realtimeFallbackLast).*$/gm)
+    ...source.matchAll(/^(?:let|const) (?:supabaseRealtime|realtimeFallbackLast|deletedOrderSweepNextAt).*$/gm)
   ].map(match => match[0]).join("\n"), context);
   vm.runInContext(source.slice(
     source.indexOf("function setupSupabaseRealtime()"),
