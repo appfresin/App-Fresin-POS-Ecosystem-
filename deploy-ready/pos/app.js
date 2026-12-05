@@ -1656,12 +1656,13 @@ function mediaImageCandidates(value, size = 160) {
   if (!raw) return [];
   const candidates = [raw];
   const driveId = mediaDriveId(raw);
-  if (driveId) {
+  if (driveId && /^https:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com|lh3\.googleusercontent\.com)\//i.test(raw)) {
+    const encodedId = encodeURIComponent(driveId);
+    const original = `https://drive.usercontent.google.com/download?id=${encodedId}&export=view`;
+    const direct = `https://drive.google.com/uc?export=view&id=${encodedId}`;
     const thumbnailSizes = [...new Set([size, 1200, 960, 640, 360, 160].filter(item => Number(item) > 0))];
-    candidates.unshift(...thumbnailSizes.map(item => `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w${item}`));
-    candidates.push(...thumbnailSizes.map(item => `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w${item}`));
-    candidates.push(`https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}`);
-    candidates.push(`https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveId)}&export=view`);
+    candidates.unshift(original, direct, ...thumbnailSizes.map(item => `https://lh3.googleusercontent.com/d/${encodedId}=w${item}`));
+    candidates.push(...thumbnailSizes.map(item => `https://drive.google.com/thumbnail?id=${encodedId}&sz=w${item}`));
   }
   const cached = mediaImageSrcCache.get(mediaImageCacheKey(raw, size));
   return [...new Set([...(cached ? [cached] : []), ...candidates])];
@@ -1705,7 +1706,7 @@ function posProductImageLoaded(image) {
   const key = image?.dataset?.mediaCacheKey || "";
   const src = image?.currentSrc || image?.src || "";
   if (key && src) posProductImageSrcCache.set(key, src);
-  if (image?.nextElementSibling) image.nextElementSibling.hidden = true;
+  if (image?.dataset) image.dataset.loaded = "1";
 }
 
 function selfOrderPromoImageMarkup(image, alt, fallbackImage = "", options = null) {
@@ -1719,8 +1720,7 @@ function productImageOrToken(product, className = "", size = 360) {
   const photo = mediaImageTag(product.imageName, `Foto ${product.name}`, className, size)
     .replace("<img ", '<img data-self-order-photo ');
   const initials = String(product.name || "PR").slice(0, 2).toUpperCase();
-  const token = `<span class="${escapeHtml(className)} self-order-product-token media-fallback-token" ${photo ? "hidden" : ""}>${escapeHtml(initials)}</span>`;
-  if (photo) return `${photo}${token}`;
+  if (photo) return `${photo}<span class="${escapeHtml(className)} self-order-product-token product-photo-loading" aria-hidden="true"></span>`;
   return `<span class="${escapeHtml(className)} self-order-product-token">${escapeHtml(initials)}</span>`;
 }
 
@@ -7699,7 +7699,7 @@ function replaceSelfOrderMarkup(target, markup) {
   template.innerHTML = markup;
   template.content.querySelectorAll("img[data-media-cache-key]").forEach(next => {
     const previous = images.get(identity(next))?.shift();
-    if (!previous) return;
+    if (!previous || previous.hidden) return;
     for (const attribute of Array.from(previous.attributes)) {
       if (attribute.name === "data-loaded" && previous.complete && previous.naturalWidth > 0) continue;
       if (!next.hasAttribute(attribute.name)) previous.removeAttribute(attribute.name);
@@ -11479,7 +11479,7 @@ function posProductImageTag(product, visible = true) {
     : `data-src="${escapeHtml(candidates[0])}"`;
   return `
     <img class="product-thumb" data-pos-lazy-image ${sourceAttr} data-media-cache-key="${escapeHtml(cacheKey)}" data-media-index="0" onload="posProductImageLoaded(this)" onerror="${mediaImageFallbackScript(product.imageName, POS_PRODUCT_IMAGE_SIZE)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-    <span class="media-fallback-token" hidden>${initials}</span>
+    <span class="product-photo-loading" aria-hidden="true"></span>
   `;
 }
 
@@ -16137,7 +16137,9 @@ async function uploadMediaFileToGas(file, meta = {}) {
     throw new Error(`GAS tidak mengembalikan JSON (${response.status}). ${plainText.slice(0, 140) || "Periksa deployment Web App."}`);
   }
   if (!response.ok || !result?.ok) throw new Error(result?.error || `Upload media gagal (${response.status}).`);
-  const uploadedUrl = result.media?.thumbnailUrl || result.media?.directUrl || result.media?.viewUrl || result.url || dataUrl;
+  const isProductPng = (meta.type || "product") === "product" && parsed.mimeType.toLowerCase() === "image/png";
+  const uploadedUrl = (isProductPng && result.media?.directUrl)
+    || result.media?.thumbnailUrl || result.media?.directUrl || result.media?.viewUrl || result.url || dataUrl;
   return {
     url: uploadedUrl,
     media: result.media
