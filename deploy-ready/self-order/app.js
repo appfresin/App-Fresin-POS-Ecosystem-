@@ -1649,7 +1649,8 @@ function mediaImageCandidates(value, size = 160) {
     const original = `https://drive.usercontent.google.com/download?id=${encodedId}&export=view`;
     const direct = `https://drive.google.com/uc?export=view&id=${encodedId}`;
     const thumbnailSizes = [...new Set([size, 1200, 960, 640, 360, 160].filter(item => Number(item) > 0))];
-    candidates.unshift(original, direct, ...thumbnailSizes.map(item => `https://lh3.googleusercontent.com/d/${encodedId}=w${item}`));
+    const fullSizeImage = `https://lh3.googleusercontent.com/d/${encodedId}=s0`;
+    candidates.unshift(fullSizeImage, original, direct, ...thumbnailSizes.map(item => `https://lh3.googleusercontent.com/d/${encodedId}=w${item}`));
     candidates.push(...thumbnailSizes.map(item => `https://drive.google.com/thumbnail?id=${encodedId}&sz=w${item}`));
   }
   const cached = mediaImageSrcCache.get(mediaImageCacheKey(raw, size));
