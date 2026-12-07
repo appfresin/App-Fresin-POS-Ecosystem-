@@ -3715,3 +3715,12 @@ img:not([hidden]) + .product-photo-loading::before {
 @media (prefers-reduced-motion: reduce) {
   img:not([hidden]) + .product-photo-loading::before { animation: none; }
 }
+
+.self-order-detail-panel > .self-order-product-description {
+  margin: 2px 0 0;
+  color: #52647b;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

@@ -10930,6 +10930,7 @@ function renderSelfOrderDetail() {
         <div class="self-order-detail-media">${productImageOrToken(product, "self-order-detail-img", 420)}</div>
         <form class="self-order-detail-panel" novalidate onsubmit="event.preventDefault(); selfOrderAddProduct('${product.id}')">
           <h3>${escapeHtml(product.name)}</h3>
+          ${String(product.description || "").trim() ? `<p class="self-order-product-description">${escapeHtml(product.description)}</p>` : ""}
           <strong>${productDisplayPrice(product)}</strong>
           ${variantGroups.length ? renderSelfOrderVariantGroups(product, variantGroups) : ""}
           ${addons.length ? `
@@ -14685,11 +14686,12 @@ function openProductForm(id) {
               <input type="file" accept="image/*" onchange="uploadProductPhoto(this)" hidden />
               ${product.imageName ? mediaImageTag(product.imageName, "Foto produk", "", 220) : `<span class="photo-icon">+</span>`}
               <strong>Foto Produk</strong>
-              <small>${product.imageName ? "Klik untuk ganti foto produk." : "Klik untuk upload foto. Min. 600x600px."}</small>
+              <small>Klik untuk ${product.imageName ? "ganti" : "unggah"} foto produk.</small>
             </label>
             <div class="grid">
               <div class="grid grid-2 product-price-grid">
                 <div class="field wide"><label>Nama Produk</label><input name="name" class="input" required placeholder="Contoh: Es Kopi Susu" value="${escapeHtml(product.name)}" /></div>
+                <div class="field wide"><label for="productDescription">Keterangan Produk</label><textarea id="productDescription" name="description" class="input" rows="3" placeholder="Jelaskan produk untuk pelanggan">${escapeHtml(product.description || "")}</textarea></div>
                 <div class="field"><label>Kode / SKU</label><input name="sku" class="input" required placeholder="KOP-001" value="${escapeHtml(product.sku)}" /></div>
                 <div class="field wide product-category-field"><label>Kategori</label>
                   <div class="product-category-combobox">
@@ -14954,6 +14956,10 @@ function setProductFormSaving(form, saving) {
 async function saveProduct(event, id) {
   event.preventDefault();
   const target = event.target;
+  if (target?.querySelector?.(".product-photo-field.uploading")) {
+    toast("Tunggu sampai foto produk selesai diunggah.");
+    return;
+  }
   const submitButton = target?.querySelector?.(".product-save-btn");
   if (submitButton?.disabled) return;
   const existingProduct = state.products.find(item => item.id === id) || {};
@@ -14979,7 +14985,7 @@ async function saveProduct(event, id) {
     sku: form.get("sku"),
     imageName: String(form.get("imageName") || "").trim(),
     category,
-    description: "",
+    description: String(form.get("description") ?? existingProduct.description ?? "").trim(),
     price: variantMode === "off" ? Number(form.get("price")) : Number(variantPriceFallback),
     cost: variantMode === "off" ? Number(form.get("cost")) : Number(variantCostFallback),
     stock: trackStock ? Number(form.get("stock") || 0) : 0,
