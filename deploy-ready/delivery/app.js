@@ -11159,6 +11159,7 @@ function renderSelfOrderSuccess() {
   const successHero = window.SOTakeaway?.renderHero?.({
     title: "Pesanan diterima",
     note: `Pesananmu akan diantar ke meja ${currentTable}.`,
+    inlineNote: true,
     tone: "accepted"
   }) || `<div class="self-order-success-mark" aria-hidden="true">✓</div><h2>Pesanan diterima</h2>`;
   return `
@@ -11166,7 +11167,17 @@ function renderSelfOrderSuccess() {
       <section class="self-order-success-card so-takeaway-status-card">
         ${successHero}
         <div class="fresin-so-table-notice">
-          <span class="fresin-so-table-notice-icon" aria-hidden="true">${selfOrderAsikIcon("table")}</span>
+          <span class="fresin-so-table-notice-icon" aria-hidden="true"><svg viewBox="0 0 96 96" fill="none" focusable="false">
+            <circle cx="44" cy="45" r="37" fill="#fff1d8"/>
+            <path d="M13 43a32 32 0 0 1 46-27" stroke="#d9b16c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 5"/>
+            <path d="M23 65 35 24h25l13 41H23Z" fill="#efd5a6" stroke="#a5773c" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M22 65 32 24h30l-7 41H22Z" fill="#fffaf0" stroke="#a5773c" stroke-width="2.5" stroke-linejoin="round"/>
+            <text x="41" y="51" fill="#92632f" font-family="system-ui, sans-serif" font-size="18" font-weight="800" text-anchor="middle">${escapeHtml(String(currentTable).match(/\d+$/)?.[0] || currentTable)}</text>
+            <circle cx="69" cy="66" r="17" fill="#fae0b7" stroke="#b98649" stroke-width="2"/>
+            <path d="M64 66v-5a5 5 0 0 1 10 0v5" stroke="#92632f" stroke-width="2.5"/>
+            <rect x="61" y="64" width="16" height="12" rx="3" fill="#fffaf0" stroke="#92632f" stroke-width="2.5"/>
+            <path d="M69 69v3" stroke="#92632f" stroke-width="2" stroke-linecap="round"/>
+          </svg></span>
           <div><p class="self-order-success-warning">Mohon Tidak Pindah Meja</p>
           <p class="self-order-success-warning-hint">(klik tombol dibawah jika pindah meja)</p></div>
         </div>

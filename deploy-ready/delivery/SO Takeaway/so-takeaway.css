@@ -116,7 +116,7 @@
 .fresin-so-success .fresin-so-table-notice { padding: 10px 13px; border: 1px solid #edddbd; border-radius: 14px; background: #fff5e5; text-align: left; }
 .fresin-so-success .fresin-so-table-notice .self-order-success-warning { margin: 0; color: #775627; font-size: 12px; font-weight: 700; }
 .fresin-so-success .fresin-so-table-notice .self-order-success-warning-hint { margin: 3px 0 0; color: #806e51; font-size: 11px; }
-.fresin-so-success .fresin-so-order-hint { margin: 0; padding: 0 2px; color: #657c97; text-align: left; font-size: 12px; line-height: 1.6; }
+.fresin-so-success .fresin-so-order-hint { margin: 0; padding: 0 2px; color: #657c97; text-align: center; font-size: 12px; line-height: 1.6; }
 .fresin-so-success .self-order-success-actions { width: 100%; gap: 9px; }
 .fresin-so-success .self-order-success-actions .self-order-primary { margin: 0; min-height: 44px; border-radius: 14px; background: #175892; color: #fff; font-size: 13px; }
 .fresin-so-success .self-order-success-actions .self-order-secondary { min-height: 42px; border: 1px solid #cadcf2; border-radius: 14px; background: #e5efff; color: #17518c; font-size: 12px; }
@@ -694,3 +694,42 @@
   color: #237449;
 }
 .so-takeaway-whatsapp-number { white-space: nowrap; }
+
+.fresin-so-success .so-takeaway-result-heading {
+  gap: 10px;
+  align-items: center;
+}
+
+.fresin-so-success .so-takeaway-result-heading > div:last-child {
+  min-width: 0;
+  padding-inline-end: 6px;
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-success-icon.icon-asik,
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-success-icon.icon-asik svg {
+  flex-basis: clamp(68px, 21vw, 84px);
+  width: clamp(68px, 21vw, 84px);
+  height: clamp(68px, 21vw, 84px);
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-status-highlight {
+  display: flex;
+  justify-content: flex-start;
+  margin: 5px 0 0;
+  text-align: left;
+}
+
+.fresin-so-success .so-takeaway-result-heading .so-takeaway-status-chip {
+  padding: 5px 8px;
+  white-space: normal;
+}
+
+.fresin-so-success .fresin-so-table-notice-icon {
+  border: 0;
+  background: transparent;
+}
+
+.fresin-so-success .fresin-so-table-notice-icon svg {
+  width: 48px;
+  height: 48px;
+}

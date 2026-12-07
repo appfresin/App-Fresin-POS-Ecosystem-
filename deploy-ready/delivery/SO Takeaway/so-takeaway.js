@@ -453,8 +453,9 @@
     soTakeawayStartNewOrder(event);
   }
 
-  function soTakeawayResultHero({ title, note, tone = "waiting" }) {
+  function soTakeawayResultHero({ title, note, tone = "waiting", inlineNote = false }) {
     const cancelled = tone === "cancelled";
+    const statusChip = note ? `<div class="so-takeaway-status-highlight is-${soTakeawayEscape(tone)}" role="status" aria-live="polite"><span class="so-takeaway-status-chip">${soTakeawayEscape(note)}</span></div>` : "";
     return `<header class="so-takeaway-result-hero is-${soTakeawayEscape(tone)}">
       <span class="so-takeaway-result-spark" aria-hidden="true">✦</span>
       <div class="so-takeaway-result-heading">
@@ -471,9 +472,9 @@
             <path d="M77 17v7m-3.5-3.5h7" stroke="#e5bc73" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </div>`}
-        <div><span class="so-takeaway-result-eyebrow">Fresin App</span><h2>${soTakeawayEscape(title)}</h2></div>
+        <div><span class="so-takeaway-result-eyebrow">Fresin App</span><h2>${soTakeawayEscape(title)}</h2>${inlineNote ? statusChip : ""}</div>
       </div>
-      ${note ? `<div class="so-takeaway-status-highlight is-${soTakeawayEscape(tone)}" role="status" aria-live="polite"><span class="so-takeaway-status-chip">${soTakeawayEscape(note)}</span></div>` : ""}
+      ${inlineNote ? "" : statusChip}
     </header>`;
   }
 
