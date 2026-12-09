@@ -181,7 +181,23 @@
     const checkout = options.checkout === true && service === "pickup";
     const label = checkout ? 'Ambil di Outlet <small>mengambil sendiri pesanan di outlet Fresin</small>'
       : service === "dinein" ? `Makan di sini <small>Meja ${escapeHtml(tableCode())}</small>` : service === "delivery" ? "Diantar (Delivery)" : "Ambil di Outlet";
-    return `<div class="fresin-service-strip is-${service}${checkout ? " is-checkout-header" : ""}"><span>${checkoutServiceArt(service)}<span class="fresin-service-strip-copy">${label}</span></span>${options.change === false ? "" : `<button type="button" onclick="FresinGateway.open()">Ubah layanan ${icon("arrow")}</button>`}</div>`;
+    const canChange = options.change !== false;
+    const inline = canChange && (service === "pickup" || service === "delivery");
+    const action = inline
+      ? '<button type="button" aria-expanded="false" onclick="FresinGateway.toggleServiceStrip(this, true)">Ubah layanan ' + icon("arrow") + '</button>'
+      : canChange ? '<button type="button" onclick="FresinGateway.open()">Ubah layanan ' + icon("arrow") + '</button>' : "";
+    const choices = inline ? `
+      <div class="fresin-service-strip-choices" role="group" aria-label="Pilih layanan" hidden
+        onkeydown="if (event.key === 'Escape') FresinGateway.toggleServiceStrip(this, false)">
+        ${[["delivery", "Diantar"], ["pickup", "Ambil di Outlet"]].map(([choice, name]) => `
+          <button type="button" aria-pressed="${choice === service}" onclick="FresinGateway.selectStripService(this, '${choice}')">
+            ${checkoutServiceArt(choice)}<span>${name}</span>
+          </button>`).join("")}
+      </div>` : "";
+    return `<div class="fresin-service-strip is-${service}${checkout ? " is-checkout-header" : ""}">
+      <span>${checkoutServiceArt(service)}<span class="fresin-service-strip-copy">${label}</span></span>
+      ${action}${choices}
+    </div>`;
   }
 
   const donutPackagingKey = "fresin_donut_packaging_v2";
@@ -525,6 +541,23 @@
     location.assign(target.href);
   }
 
+  function toggleServiceStrip(control, expanded) {
+    const strip = control.closest(".fresin-service-strip");
+    const summary = strip?.querySelector(":scope > span");
+    const trigger = strip?.querySelector(":scope > button[aria-expanded]");
+    const choices = strip?.querySelector(".fresin-service-strip-choices");
+    if (!summary || !trigger || !choices) return;
+    summary.hidden = trigger.hidden = expanded;
+    choices.hidden = !expanded;
+    trigger.setAttribute("aria-expanded", String(expanded));
+    (expanded ? choices.querySelector('[aria-pressed="true"]') : trigger)?.focus();
+  }
+
+  function selectStripService(button, service) {
+    if (button.getAttribute("aria-pressed") === "true") return toggleServiceStrip(button, false);
+    choose(service);
+  }
+
   function open() {
     if (!enabled() || selfOrderSubmitting) return;
     sessionStorage.setItem("self_order_step", "gateway");
@@ -811,7 +844,7 @@
     return result;
   };
 
-  window.FresinGateway = { choose, open, restart, showOrders, openSavedOrder, rememberOrder, updateOrderStatus, updateOrderStatuses, savedOrder, isArchived, showSupport, hideSupport, isOpen, categoryVisual, menuVisualsEnabled: enabled, serviceStrip, renderCart, checkoutItems, checkoutTotals, checkoutServiceHeader, checkoutServiceArt, prepareDonutPackaging, donutPackagingReview };
+  window.FresinGateway = { choose, open, toggleServiceStrip, selectStripService, restart, showOrders, openSavedOrder, rememberOrder, updateOrderStatus, updateOrderStatuses, savedOrder, isArchived, showSupport, hideSupport, isOpen, categoryVisual, menuVisualsEnabled: enabled, serviceStrip, renderCart, checkoutItems, checkoutTotals, checkoutServiceHeader, checkoutServiceArt, prepareDonutPackaging, donutPackagingReview };
 
   // Forward navigation must follow the current cart, never a previous order snapshot.
   if (typeof selfOrderShowPayment === "function") {
