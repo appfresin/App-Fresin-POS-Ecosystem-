@@ -2860,6 +2860,7 @@
     const locationStep = document.querySelector(".customer-home-location-step, .customer-home-driver-search-page");
     if (!locationStep) return;
     const app = locationStep.closest(".self-order-app");
+    // The fixed shell follows browser chrome. The visual viewport caps it when the keyboard overlays it.
     if (viewport?.scale === 1 && viewport.height > 0) {
       app?.style.setProperty("--delivery-visible-height", Math.floor(viewport.height) + "px");
     }
@@ -2869,6 +2870,7 @@
 
   function homeInstall() {
     homePrimeMode();
+    window.addEventListener("resize", homeFitLocationViewport);
     window.visualViewport?.addEventListener("resize", homeFitLocationViewport);
 
     const baseRender = render;
