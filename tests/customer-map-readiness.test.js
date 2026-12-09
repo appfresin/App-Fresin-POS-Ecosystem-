@@ -60,6 +60,7 @@ function setup(file) {
     homeHasPinnedLocation: () => true,
     homeDeliveryConfig: () => ({}),
     homePidigoMapStyle: async () => 'fixture-style',
+    homeRegisterPidigoPins() {},
     homeRefreshLocationPinState() {}, homeBindPidigoSearch() {},
     homeRenderMapLoading: () => '',
     homeLocationMapZoom: () => 15,
