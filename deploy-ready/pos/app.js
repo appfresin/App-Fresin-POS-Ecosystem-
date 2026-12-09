@@ -2829,10 +2829,14 @@ function scheduleNativePushOrderRefresh(route = "orders", attempt = 0, target = 
       return;
     }
     if (supabaseReadable() && localDbReady) {
+      // Older notifications may lack a server ID. Retry broadly if a targeted read misses.
+      const orderId = normalizedTarget.orderId;
+      const canTargetOrder = nextAttempt < 2 && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(orderId);
       Promise.resolve(loadRecentOrdersFromSupabase({
         reason: "native-push",
         force: true,
-        silent: true
+        silent: true,
+        orderIds: canTargetOrder ? [orderId] : undefined
       })).then(() => {
         if (typeof renderWhenInteractionIdle === "function") renderWhenInteractionIdle();
         else if (typeof render === "function") render();
@@ -7813,7 +7817,7 @@ function go(id, options = {}) {
   view = id;
   setAppHash(id);
   render();
-  refreshLiveOrdersForCurrentView("navigation");
+  if (options.source !== "native-push") refreshLiveOrdersForCurrentView("navigation");
 }
 
 function openStockPage() {
