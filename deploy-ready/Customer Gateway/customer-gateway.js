@@ -186,11 +186,15 @@
 
   const donutPackagingKey = "fresin_donut_packaging_v2";
   const donutBagPrice = 1000;
+  const donutBagProduct = {
+    id: "0f3fc1ee-583a-4297-be65-1535277ceea5", sku: "DP01", name: "Plastik Donat", category: "Donuts", cost: 0
+  };
 
   function donutCartItems() {
     if (tableMode()) return [];
     return selfOrderCart.filter(item => {
       const product = state.products?.find(entry => entry.id === item.productId);
+      if ([product?.sku, item.sku].includes(donutBagProduct.sku) || item.name === donutBagProduct.name) return false;
       return /\b(?:donat|donuts?)\b/i.test(product?.category || item.category || "")
         || /\b(?:donat|donuts?)\b/i.test(item.name || "");
     });
@@ -224,7 +228,10 @@
     const sharedBags = Math.ceil((boxCount - smallBoxes) / 3);
     const remainingSmallBoxes = Math.max(0, boxCount - sharedBags * 3);
     const groupedBags = sharedBags + Math.ceil(remainingSmallBoxes / 4);
-    return [0, ...Array.from({ length: boxCount - groupedBags + 1 }, (_, index) => groupedBags + index)];
+    const counts = Array.from({ length: boxCount - groupedBags + 1 }, (_, index) => groupedBags + index);
+    const method = homeMode() && checkoutMethod();
+    const delivery = method ? method === "DELIVERY" : selectedService() === "delivery";
+    return delivery ? counts : [0, ...counts];
   }
 
   function donutPackagingContext() {
@@ -256,11 +263,15 @@
     if (context.layouts.length && !selection) return null;
     const items = selfOrderCart.map(item => ({ ...item }));
     if (!selection) return { items, note, fee: 0 };
-    const packaging = `Kemasan donat: ${donutLayoutLabel(selection.layout)} · ${selection.bags ? `${selection.bags} plastik` : "tanpa plastik"}`;
-    const item = items.find(entry => entry.lineId === donutCartItems()[0]?.lineId);
-    if (item && selection.bags) item.addons = [...(item.addons || []), {
-      name: "Plastik box donat", price: donutBagPrice, cost: 0, qty: selection.bags
-    }];
+    const packaging = donutLayoutLabel(selection.layout) + " (" + selection.bags + " plastik)";
+    if (selection.bags) {
+      const product = state.products?.find(entry => entry.sku === donutBagProduct.sku) || donutBagProduct;
+      items.push({
+        ...buildCartItem({ ...product, name: donutBagProduct.name, price: donutBagPrice }),
+        sku: donutBagProduct.sku,
+        qty: selection.bags
+      });
+    }
     return { items, note: [note, packaging].filter(Boolean).join("\n"), fee: selection.bags * donutBagPrice };
   }
 
@@ -292,14 +303,16 @@
     dialog.querySelector("[data-donut-boxes]").innerHTML = "<legend>Susunan box</legend>" + (context.layouts.length === 1
       ? `<div class="fresin-donut-option is-fixed"><strong>${donutLayoutLabel(context.layouts[0])}</strong></div><input type="hidden" name="box" value="0">`
       : context.layouts.map((layout, i) => option("box", i, donutLayoutLabel(layout), "", 0, i === initialLayout)).join(""));
-    function updateBags(selected = 0) {
+    function updateBags(selected) {
       const layout = context.layouts[Number(form.elements.box.value)];
       const boxCount = donutBoxCount(layout);
+      const counts = donutBagOptions(layout);
+      const checked = counts.includes(selected) ? selected : counts[0];
       dialog.querySelector("[data-donut-bags]").innerHTML = "<legend>Plastik kotak donat</legend>"
-        + donutBagOptions(layout).map(count => option("bag", count, count ? `${count} plastik` : "Tanpa plastik",
-          !count ? "" : count === 1 ? "Semua kemasan dalam satu plastik" : count === boxCount ? "Satu plastik untuk tiap box" : "Kemasan digabung sesuai kapasitas", count * donutBagPrice, count === selected)).join("");
+        + counts.map(count => option("bag", count, count ? `${count} plastik` : "Tanpa plastik",
+          !count ? "" : count === 1 ? "Semua kemasan dalam satu plastik" : count === boxCount ? "Satu plastik untuk tiap box" : "Kemasan digabung sesuai kapasitas", count * donutBagPrice, count === checked)).join("");
     }
-    updateBags(saved?.bags ?? 0);
+    updateBags(saved?.bags);
     form.onchange = event => { if (event.target.name === "box") updateBags(); };
     dialog.querySelector("[data-donut-close]").onclick = () => dialog.close();
     form.onsubmit = event => {
