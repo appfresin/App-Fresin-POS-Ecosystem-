@@ -15,6 +15,7 @@ function setup(file) {
   let fallback = 0;
   const element = {
     dataset: {},
+    parentElement: { querySelector: () => null },
     querySelector: selector => selector === '.customer-home-map-loading' && loader
       ? { remove() { loader = false; } } : null,
     setAttribute() {}, removeAttribute() {}
@@ -26,6 +27,7 @@ function setup(file) {
       };
       this.tilesLoaded = false;
     }
+    setPadding() {}
     addControl() {}
     on(name, callback) { events.set(name, [...(events.get(name) || []), callback]); }
     once(name, callback) { this.on(name, callback); }
@@ -46,7 +48,7 @@ function setup(file) {
     document: {
       getElementById: () => element,
       body: { contains: () => attached },
-      createElement: () => ({ style: {}, hidden: false })
+      createElement: () => ({ style: {}, hidden: false, setAttribute() {}, querySelector: () => ({ addEventListener() {} }) })
     },
     window: {
       setTimeout(fn, ms) { timers.set(ms, fn); return ms; },
@@ -55,11 +57,14 @@ function setup(file) {
     setTimeout() {},
     homeCheckout: () => ({ latitude: 5.37, longitude: 95.95 }),
     homeCoordinate: Number,
-    homeGeoapifyStyleUrl: () => 'fixture-style',
+    homeHasPinnedLocation: () => true,
+    homeDeliveryConfig: () => ({}),
+    homePidigoMapStyle: async () => 'fixture-style',
+    homeRefreshLocationPinState() {}, homeBindPidigoSearch() {},
     homeRenderMapLoading: () => '',
     homeLocationMapZoom: () => 15,
     homeLoadMapLibre: async () => ({ Map: MapFixture, Marker: MarkerFixture, NavigationControl: class {} }),
-    homeShowStaticLocationMapFallback() { fallback++; },
+    homeShowLocationMapError() { fallback++; },
     homeMapLibreMap: null,
     homeMapLibreMarker: null
   });
@@ -70,7 +75,7 @@ function setup(file) {
     get fallback() { return fallback; },
     detach() { attached = false; },
     emit(name, event = {}) { for (const callback of [...(events.get(name) || [])]) callback(event); },
-    async start() { context.homeInitMapLibreLocationMap(); await Promise.resolve(); }
+    async start() { context.homeInitMapLibreLocationMap(); await new Promise(resolve => setImmediate(resolve)); }
   };
 }
 
