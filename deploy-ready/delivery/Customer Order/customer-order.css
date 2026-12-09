@@ -2083,8 +2083,8 @@ html:has(.customer-home-location-step), body:has(.customer-home-location-step) {
 
 .customer-home-checkout .customer-home-review.is-total-only .customer-home-total-row { border-top:1px dashed #d8e0ea; padding-top:8px; margin-top:6px; }
 
-.customer-home-delivery-heading { display:flex; align-items:center; gap:11px; margin:0; padding:13px 16px; background:#ad1128; color:#fff; }
-.customer-home-delivery-heading-icon { display:grid; place-items:center; flex:0 0 36px; height:36px; border-radius:11px; background:#fff; color:#ad1128; }
+.customer-home-delivery-heading { display:flex; align-items:center; gap:11px; margin:0; padding:13px 16px; background:#18558b; color:#fff; }
+.customer-home-delivery-heading-icon { display:grid; place-items:center; flex:0 0 36px; height:36px; border-radius:11px; background:#fff; color:#18558b; }
 .customer-home-delivery-heading-icon svg { width:25px; height:25px; }
 .customer-home-delivery-heading strong { display:block; color:inherit; font-size:14px; font-weight:750; }
 .customer-home-delivery-heading small { display:block; margin-top:3px; color:inherit; font-size:11px; }
